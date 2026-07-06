@@ -1,0 +1,2995 @@
+<?
+
+
+
+function clear_phone($phone){
+
+	$phone = str_replace(array('(', ')', ' ', '-', '+'), '', $phone);
+
+  	return $phone;
+
+}
+
+
+
+function products_tpl(){
+
+	$delay = 0.2;
+
+		foreach($GLOBALS['page']['vars']['products'] as $k => $v){
+
+          	$img = '/assets/no-photo.png';
+
+          	if(count($v['img']) != ''){
+
+            	$img = thumb($v['img'], 'th');
+
+            }
+
+			
+
+        	echo '
+
+			<div data-wow-delay="'.$delay.'s"  class="small-12 large-4 medium-4 columns wow zoomIn">
+
+<div class="title">'.$v['name_'.$_SESSION['lang']].'</div>
+
+<ul class="pricing-table">
+
+<li class="img"><img src="'.$img.'" alt="" /></li>
+
+<li class="description">'.cut_text($v['text_'.$_SESSION['lang']], 60).'</li>
+
+<li class="price"><span>'.$v['price'].' <i class="fa fa-eur"></i></span></li>
+
+<li class="cta-button"><p><span><a href="/product'.$v['id'].'">'.lang('more_button').' </a></span></p></li>
+
+</ul>
+
+</div>';
+
+			$delay += 0.2;
+
+        }
+
+}
+
+
+
+
+
+/* function check_ciclic_redirect($params){
+
+	$first = false;
+
+	if(!isset($params['search_arr'])){
+
+		$search_arr = array();
+
+		$first = true;
+
+	}
+
+	else{
+
+		$search_arr = $params['search_arr'];
+
+	}
+
+	if(stripos($params['url'], 's14.l-crm.ru') || stripos($params['url'], 'qrtrq.com')){
+
+		$info = pathinfo($params['url']);
+
+		$page = R::getRow('SELECT * FROM `pages` WHERE BINARY `alias` = ? OR BINARY `alias1` = ? LIMIT 1', array($info['filename'], $info['filename']));
+
+		$search_arr[] = $page['alias'];
+
+		if($page['redirect_on'] == 1){
+
+			$res = check_ciclic_redirect(array('url' => $page['site_redirect'], 'search_arr' => $search_arr));
+
+			if(!$res){
+
+				return false;
+
+			}
+
+			if($first){
+
+			
+
+			}
+
+			else{
+
+				return $res;
+
+			}
+
+		}
+
+	}
+
+	return false;
+
+} */
+
+
+
+function edit55(){
+
+	$GLOBALS['edit55'] = false;
+
+	if(isset($_GET['e55']) && isset($_SESSION['a500'])){
+
+		$GLOBALS['edit55'] = true;
+
+	}
+
+
+
+	if($GLOBALS['edit55'] && isset($_GET['save55'])){
+
+		$block = R::getRow('SELECT * FROM `neverlost_pages_blocks` WHERE `id` = ? LIMIT 1', array($_GET['block']));
+
+		$text = $block['content'];
+
+		preg_match_all('#<!--edit-->.+<!--/edit-->#Uusi', $text, $blocks1);
+
+		$blocks1 = $blocks1[0];
+
+		foreach($blocks1 as $k => $v){
+
+			$text = str_replace_first($v, '<!--edit-->-?-?-'.$k.'-?-?-<!--/edit-->', $text);
+
+		}
+
+		foreach($_POST as $k => $v){
+
+			$text = str_replace_first('<!--edit-->-?-?-'.$k.'-?-?-<!--/edit-->', '<!--edit-->'.$_POST[$k].'<!--/edit-->', $text);
+
+		}
+
+		//echo $text;
+
+		M::u1(array('table' => 'neverlost_pages_blocks', 'fields' => array('content' => $text), 'id' => $_GET['block']));
+
+		die('1');
+
+	}
+
+}
+
+
+
+function neverlost_top_menu(){
+
+	echo tpl('neverlost_top_menu');
+
+}
+
+
+
+function str_replace_first($from, $to, $content){
+
+    $from = '/'.preg_quote($from, '/').'/';
+
+
+
+    return preg_replace($from, $to, $content, 1);
+
+}
+
+
+
+function blocks(){
+
+	global $page, $categories, $types, $other, $edit55;
+
+	function f55($text){
+
+		$text = str_replace(array('<!--edit-->', '<!--/edit-->'), array('<textarea class="edit55">', '</textarea>'), $text);
+
+		return $text;
+
+	}
+
+	if(!$edit55){
+
+		//print_r($GLOBALS['page']['vars']['rows']);
+
+		$blocks = R::getAll('SELECT * FROM `neverlost_pages_blocks` WHERE `page` = ? AND `show1` = 1 AND `lang` = ? ORDER BY `num` DESC', array($GLOBALS['page']['vars']['rows']['id'], $_SESSION['lang']));
+
+		//$blocks = R::getAll(array('table' => 'neverlost_pages_blocks', 'order' => 'num', 'd' => 'DESC', 'where' => "`page` = '".$page['rows']['id']."' AND `show1` = '1'"));
+
+	}
+
+	else{
+
+		$blocks = R::getAll('SELECT * FROM `neverlost_pages_blocks` WHERE `id` = ? LIMIT 1', array($_GET['block']));
+
+		
+
+		//$blocks = R::getAll(array('table' => 'blocks', 'limit' => 1, 'where' => "`id` = '".$_GET['block']."'"));
+
+	}
+
+	foreach($blocks as $k => $v){
+
+		if($edit55){
+
+			$v['content'] = f55($v['content']);
+
+		}
+
+		eval('?>'.str_replace(array('<!--edit-->', '<!--/edit-->', '<!--?', '?-->'), array('', '', '<?', '?>'), $v['content']));
+
+	}
+
+}
+
+
+
+function check_scan($params){
+
+	if(!stripos($_SERVER['HTTP_REFERER'], $_SERVER['SERVER_NAME']) && $_SESSION['a500']['id'] != $params['user']['id']){
+
+		return true;
+
+	}
+
+	return false;
+
+}
+
+
+
+function parse_links($text){
+
+	preg_match_all('# ?https?://w?w?w?\.?qrtrq\.com/[a-zA-Z0-9]+ ?#', $text, $pr);
+
+	
+
+	foreach($pr[0] as $k => $v){
+
+		$text = str_replace($v, ' <a href="'.trim($v).'" target="_blank">'.trim($v).'</a> ', $text);
+
+	}
+
+	/*preg_match_all('#http://qrtrq\.com/[a-zA-Z0-9]+#', $text, $pr);
+
+	
+
+	foreach($pr[0] as $k => $v){
+
+		$text = str_replace($v, '<a href="'.$v.'" target="_blank">'.$v.'</a>', $text);
+
+	}*/
+
+	return $text;
+
+}
+
+
+
+function check_login($params){
+
+	if(!preg_match('#^.{6,20}$#usi', $params['login'])){
+
+    	 die(json_encode(array('status' => 'error', 'text' => lang('login_length_other'), 'el' => 'input[name="login"]')));
+
+    }
+
+	if(isset($params['user_id'])){
+
+		$arr = R::getAll('SELECT `id` FROM `u200` WHERE `login` = ? AND `id` != ?', array($params['login'], $params['user_id']));
+
+		if(count($arr) != 0){
+
+			die(json_encode(array('status' => 'error', 'text' => lang('login_exists_other'), 'el' => 'input[name="login"]')));
+
+		}
+
+	}
+
+	else{
+
+		$arr = R::getAll('SELECT `id` FROM `u200` WHERE `login` = ?', array($params['login']));
+
+		if(count($arr) != 0){
+
+			die(json_encode(array('status' => 'error', 'text' => lang('login_exists_other'), 'el' => 'input[name="login"]')));
+
+		}
+
+	}
+
+	
+
+    /*if(!preg_match('#^[a-zA-Z0-9!"№#%^&?]?$#', $_POST['login'])){
+
+    	 die(json_encode(array('status' => 'error', 'text' => 'Логин содержит недопустимые символы!')));
+
+    }*/
+
+	if(isset($params['password'])){
+
+		if(!preg_match('#^.{8,20}$#usi', $params['password'])){
+
+			 die(json_encode(array('status' => 'error', 'text' => lang('password_length_other'), 'el' => 'input[name="password"]')));
+
+		}
+
+		if(!preg_match('#[a-z]#', $params['password'])){
+
+			 die(json_encode(array('status' => 'error', 'text' => lang('password_lowercase_other'), 'el' => 'input[name="password"]')));
+
+		}
+
+		if(!preg_match('#[A-Z]#', $params['password'])){
+
+			 die(json_encode(array('status' => 'error', 'text' => lang('password_uppercase_other'), 'el' => 'input[name="password"]')));
+
+		}
+
+		if(!preg_match('#[0-9]#usi', $params['password'])){
+
+			 die(json_encode(array('status' => 'error', 'text' => lang('password_numbers_other'), 'el' => 'input[name="password"]')));
+
+		}
+
+		
+
+		/*if(!preg_match('~[@!"№#%^&?*$()\[\]`\|+-./]~usi', $_POST['password'])){
+
+			 die(json_encode(array('status' => 'error', 'text' => 'Пароль должен содержать хотя бы один спецсивол!', 'el' => 'input[name="password"]')));
+
+		}*/
+
+		if($params['password'] != $params['password1']){
+
+			 die(json_encode(array('status' => 'error', 'text' => lang('password_not_match_other'), 'el' => 'input[name="password"]')));
+
+		}
+
+	}
+
+	if(!preg_match('#^.+@{1}.+$#usi', $params['email'])){
+
+    	 die(json_encode(array('status' => 'error', 'text' => lang('email_format_other'), 'el' => 'input[name="email"]')));
+
+    }
+
+	if(isset($params['user_id'])){
+
+		$arr = R::getAll('SELECT `id` FROM `u200` WHERE `email` = ? AND `id` != ?', array($params['email'], $params['user_id']));
+
+		if(count($arr) != 0){
+
+			die(json_encode(array('status' => 'error', 'text' => lang('email_exists_other'), 'el' => 'input[name="email"]')));
+
+		}
+
+	}
+
+	else{
+
+		$arr = R::getAll('SELECT `id` FROM `u200` WHERE `email` = ?', array($params['email']));
+
+		if(count($arr) != 0){
+
+			die(json_encode(array('status' => 'error', 'text' => lang('email_exists_other'), 'el' => 'input[name="email"]')));
+
+		}
+
+	}
+
+}
+
+
+
+function lang($word_id, $lang = false){
+
+	$l = $_SESSION['lang'];
+
+	if($lang){
+
+		$l = $lang;
+
+	}
+
+	return trim($GLOBALS['lang_words'][$word_id][$l]);
+
+}
+
+
+
+function message($params){
+
+	if(isset($params['from']) && isset($params['to']) && $params['from'] != 0 && $params['to'] != 0){
+
+		$new_message = M::add(array(
+
+			'table' => 'messages',
+
+			'fields' => array(
+
+				'created' => time(),
+
+				'from' => $params['from'],
+
+				'to' => $params['to'],
+
+				'text' => $params['text'],
+
+			),
+
+			'allowed' => array(
+
+				'created',
+
+				'from',
+
+				'to',
+
+				'text',
+
+				'page'
+
+			)
+
+		));
+
+		$dialog = R::getRow('SELECT * FROM `dialogues` WHERE ((`user1` = :user1 AND  `user2` = :user2) OR (`user2` = :user1 AND  `user1` = :user2)) LIMIT 1', array(':user1' => $params['from'], ':user2' => $params['to']));
+
+      	if(count($dialog) == 0){
+
+            M::add(array(
+
+				'table' => 'dialogues',
+
+				'fields' => array(
+
+					'user1' => $params['from'],
+
+					'user2' => $params['to'],
+
+					'last_message' => time()
+
+				)
+
+            ));
+
+      	}
+
+      	else{
+
+        	M::u1(array(
+
+            	'table' => 'dialogues',
+
+              	'fields' => array(
+
+                  	'last_message' => time()
+
+              	),
+
+              	'id' => $dialog['id']
+
+            ));
+
+        }
+
+		if($params['from'] != $params['to'] /*&& !$params['dont_noty']*/){
+
+			$noty_fields = array(
+
+				'created' => time(),
+
+				'for' => $params['to'],
+
+				'message_id' => $new_message,
+
+				'from' => $params['from'],
+
+				
+
+			);
+
+			
+
+			$noty_allowed_fields = array(
+
+				'created',
+
+				'for',
+
+				'message_id',
+
+				'from',
+
+			);
+
+			
+
+			if(isset($params['noty_text'])){
+
+				$noty_fields['message_id'] = 0;
+
+				$noty_fields['noty_text'] = $params['noty_text'];
+
+				$noty_fields['page'] = $params['page'];
+
+				$noty_allowed_fields[] = 'noty_text';
+
+				$noty_allowed_fields[] = 'page';
+
+			}
+
+		
+
+			M::add(array(
+
+				'table' => 'notifications',
+
+				'fields' => $noty_fields,
+
+				'allowed' => $noty_allowed_fields
+
+			));
+
+		}
+
+		/*if($params['from'] != $params['to'] && $params['noty_from_message']){
+
+			
+
+			$noty_fields = array(
+
+				'created' => time(),
+
+				'for' => $params['to'],
+
+				//'message_id' => $new_message,
+
+				'from' => $params['from'],
+
+				'from_message' => $new_message,
+
+			);
+
+			
+
+			$noty_allowed_fields = array(
+
+				'created',
+
+				'for',
+
+				'message_id',
+
+				'from',
+
+				'from_message'
+
+			);
+
+		
+
+			M::add(array(
+
+				'table' => 'notifications',
+
+				'fields' => $noty_fields,
+
+				'allowed' => $noty_allowed_fields
+
+			));
+
+		}*/
+
+	}
+
+}
+
+
+
+function delete_page($id, $check_user = true, $params = array()){
+
+	if($check_user){
+
+		$page = R::getRow('SELECT * FROM `pages` WHERE `user` = ? AND `id` = ? LIMIT 1', array($_SESSION['a500']['id'], $id));
+
+	}
+
+	else{
+
+		$page = R::getRow('SELECT * FROM `pages` WHERE `id` = ? LIMIT 1', array($id));
+
+	}
+
+	if(count($page) != 0){
+
+		if(($page['reserve'] != 0 && $page['marker'] != '') || $params['null'] == true){
+
+			$fields = array(
+
+				'name' => '',
+
+				'created' => 0,
+
+				'user' => 0,
+
+				'text' => '',
+
+				'tags' => '',
+
+				'photo' => '',
+
+				'catalog' => 0,
+
+				'button' => '',
+
+				'youtube' => '',
+
+				'link' => '',
+
+				'views' => 0,
+
+				'reserve' => 1,
+
+				'printed' => 0,
+
+				'alias1' => '',
+
+				'redirect' => '',
+
+				'redirect_on' => 0,
+
+				'site_redirect' => '',
+
+				'redirect_type' => '',
+
+				'code_redirect' => '',
+
+				'whatsapp_redirect' => '',
+
+				'telegram_redirect' => '',
+
+				'fb_redirect' => '',
+
+				'wifi_redirect_name' => '',
+
+				'wifi_redirect_password' => '',
+
+				'wifi_redirect_encryption' => '',
+
+				'send_redirect' => '',
+
+				'mess_redirect_type' => '',
+
+				'img' => '',
+
+				'folder' => 0,
+
+				'link_on' => 0,
+
+				'link_type' => 0,
+
+				'have_geo' => 0,
+
+				'latitude' => 0,
+
+				'longitude' => 0,
+
+			);
+
+			$neverlost_code = R::getRow('SELECT * FROM `neverlost_markers` WHERE `marker` = ? LIMIT 1', array($page['marker']));
+
+			if(count($neverlost_code) > 0){
+
+				unset($fields['redirect_on']);
+
+				unset($fields['redirect_type']);
+
+			}
+
+			M::u1(array('table' => 'pages', 'fields' => $fields,
+
+			'id' => $page['id']));
+
+		}
+
+		else{
+
+			R::exec('DELETE FROM `pages` WHERE `id` = ? LIMIT 1', array($page['id']));
+
+		}
+
+		if($page['img'] != ''){
+
+			unlink(ROOT.$page['img']);
+
+		}
+
+		$files = R::getAll('SELECT * FROM `files` WHERE `page` = ?', array($page['id']));
+
+		foreach($files as $k => $v){
+
+			$pinfo = pathinfo($v['path']);
+
+			
+
+			unlink(ROOT.'/'.$v['path']);
+
+			unlink(ROOT.'/'.thumb($v['path'], 'th'));
+
+			unlink(ROOT.'/'.$pinfo['dirname'].'/index.html');
+
+			$scan = scandir(ROOT.'/'.$pinfo['dirname']);
+
+			if(count($scan)==2){
+
+				rmdir(ROOT.'/'.$pinfo['dirname']);
+
+			}
+
+
+
+		}
+
+		R::exec('DELETE FROM `notifications` WHERE `page` = ?', array($page['id']));
+
+		$messages_ids = R::getAll('SELECT `id` FROM `messages` WHERE BINARY `page` = ?', array($page['alias']));
+
+		if(count($messages_ids) != 0){
+
+			$wh = array();
+
+			foreach($messages_ids as $k => $v){
+
+				$wh[] = '`message_id` = '.$v['id'];
+
+			}
+
+			$wh = implode(' OR ', $wh);
+
+			R::exec('DELETE FROM `notifications` WHERE '.$wh);
+
+		}
+
+		R::exec('DELETE FROM `files` WHERE `page` = ?', array($page['id']));
+
+		R::exec('DELETE FROM `bookmarks` WHERE `page` = ?', array($page['id']));
+
+		R::exec('DELETE FROM `rating` WHERE `page` = ?', array($page['id']));
+
+		R::exec('DELETE FROM `comments` WHERE `page` = ?', array($page['id']));
+
+		R::exec('DELETE FROM `reports` WHERE `page` = ?', array($page['id']));
+
+		R::exec('DELETE FROM `messages` WHERE BINARY `page` = ?', array($page['alias']));
+
+		R::exec('DELETE FROM `dialogues` WHERE `page` = ?', array($page['id']));
+
+		R::exec('DELETE FROM `scan_actions` WHERE BINARY `page` = ?', array($page['alias']));
+
+	}
+
+}
+
+
+
+function reset_page($id, $check_user = true, $params = array()){
+
+	if($check_user){
+
+		$page = R::getRow('SELECT * FROM `pages` WHERE `user` = ? AND `id` = ? LIMIT 1', array($_SESSION['a500']['id'], $id));
+
+	}
+
+	else{
+
+		$page = R::getRow('SELECT * FROM `pages` WHERE `id` = ? LIMIT 1', array($id));
+
+	}
+
+	if(count($page) != 0){
+
+			$fields = array(
+
+				'text' => '',
+
+				'tags' => '',
+
+				'photo' => '',
+
+				'catalog' => 0,
+
+				'button' => '',
+
+				'youtube' => '',
+
+				'link' => '',
+
+				'views' => 0,
+
+				'reserve' => 1,
+
+				'printed' => 0,
+
+				'redirect' => '',
+
+				'redirect_on' => 0,
+
+				'site_redirect' => '',
+
+				'redirect_type' => '',
+
+				'code_redirect' => '',
+
+				'whatsapp_redirect' => '',
+
+				'telegram_redirect' => '',
+
+				'fb_redirect' => '',
+
+				'wifi_redirect_name' => '',
+
+				'wifi_redirect_password' => '',
+
+				'wifi_redirect_encryption' => '',
+
+				'send_redirect' => '',
+
+				'mess_redirect_type' => '',
+
+				'img' => '',
+
+				'folder' => 0,
+
+				'link_on' => 0,
+
+				'link_type' => 0,
+
+				'have_geo' => 0,
+
+				'latitude' => 0,
+
+				'longitude' => 0,
+
+			);
+
+			$neverlost_code = R::getRow('SELECT * FROM `neverlost_markers` WHERE `marker` = ? LIMIT 1', array($page['marker']));
+
+			if(count($neverlost_code) > 0){
+
+				unset($fields['redirect_on']);
+
+				unset($fields['redirect_type']);
+
+			}
+
+			M::u1(array('table' => 'pages', 'fields' => $fields,
+
+			'id' => $page['id']));
+
+		
+
+		if($page['img'] != ''){
+
+			unlink(ROOT.$page['img']);
+
+		}
+
+		$files = R::getAll('SELECT * FROM `files` WHERE `page` = ?', array($page['id']));
+
+		foreach($files as $k => $v){
+
+			$pinfo = pathinfo($v['path']);
+
+			
+
+			unlink(ROOT.'/'.$v['path']);
+
+			unlink(ROOT.'/'.thumb($v['path'], 'th'));
+
+			unlink(ROOT.'/'.$pinfo['dirname'].'/index.html');
+
+			$scan = scandir(ROOT.'/'.$pinfo['dirname']);
+
+			if(count($scan)==2){
+
+				rmdir(ROOT.'/'.$pinfo['dirname']);
+
+			}
+
+
+
+		}
+
+		/* R::exec('DELETE FROM `notifications` WHERE `page` = ?', array($page['id']));
+
+		$messages_ids = R::getAll('SELECT `id` FROM `messages` WHERE BINARY `page` = ?', array($page['alias']));
+
+		if(count($messages_ids) != 0){
+
+			$wh = array();
+
+			foreach($messages_ids as $k => $v){
+
+				$wh[] = '`message_id` = '.$v['id'];
+
+			}
+
+			$wh = implode(' OR ', $wh);
+
+			R::exec('DELETE FROM `notifications` WHERE '.$wh);
+
+		} */
+
+		R::exec('DELETE FROM `files` WHERE `page` = ?', array($page['id']));/* 
+
+		R::exec('DELETE FROM `bookmarks` WHERE `page` = ?', array($page['id'])); */
+
+		R::exec('DELETE FROM `rating` WHERE `page` = ?', array($page['id']));/* 
+
+		R::exec('DELETE FROM `comments` WHERE `page` = ?', array($page['id'])); */
+
+		R::exec('DELETE FROM `reports` WHERE `page` = ?', array($page['id']));
+
+		R::exec('DELETE FROM `messages` WHERE BINARY `page` = ?', array($page['alias']));
+
+		R::exec('DELETE FROM `dialogues` WHERE `page` = ?', array($page['id']));/* 
+
+		R::exec('DELETE FROM `scan_actions` WHERE BINARY `page` = ?', array($page['alias'])); */
+
+	}
+
+}
+
+
+
+function delete_comment($id){
+
+	R::exec('DELETE FROM `comments` WHERE `id` = ? LIMIT 1', array($id));
+
+	$files = R::getAll('SELECT * FROM `files` WHERE `comment` = ?', array($id));
+
+		foreach($files as $k => $v){
+
+			$pinfo = pathinfo($v['path']);
+
+			
+
+			unlink(ROOT.'/'.$v['path']);
+
+			unlink(ROOT.'/'.thumb($v['path'], 'th'));
+
+			unlink(ROOT.'/'.$pinfo['dirname'].'/index.html');
+
+			$scan = scandir(ROOT.'/'.$pinfo['dirname']);
+
+			if(count($scan)==2){
+
+				rmdir(ROOT.'/'.$pinfo['dirname']);
+
+			}
+
+
+
+		}
+
+		R::exec('DELETE FROM `files` WHERE `comment` = ?', array($id));
+
+}
+
+
+
+function delete_message($id, $check_user = false){
+
+	if($check_user){
+
+		R::exec('DELETE FROM `messages` WHERE `id` = ? AND `from` = ? LIMIT 1', array($id, $_SESSION['a500']['id']));
+
+	}
+
+	else{
+
+		R::exec('DELETE FROM `messages` WHERE `id` = ? LIMIT 1', array($id));
+
+	}
+
+	$files = R::getAll('SELECT * FROM `files` WHERE `message` = ?', array($id));
+
+		foreach($files as $k => $v){
+
+			$pinfo = pathinfo($v['path']);
+
+			
+
+			unlink(ROOT.'/'.$v['path']);
+
+			unlink(ROOT.'/'.thumb($v['path'], 'th'));
+
+			unlink(ROOT.'/'.$pinfo['dirname'].'/index.html');
+
+			$scan = scandir(ROOT.'/'.$pinfo['dirname']);
+
+			if(count($scan)==2){
+
+				rmdir(ROOT.'/'.$pinfo['dirname']);
+
+			}
+
+
+
+		}
+
+		R::exec('DELETE FROM `files` WHERE `message` = ?', array($id));
+
+}
+
+
+
+function convertYoutube($string) {
+
+    return preg_replace(
+
+        "/\s*[a-zA-Z\/\/:\.]*youtu(be.com\/watch\?v=|.be\/)([a-zA-Z0-9\-_]+)([a-zA-Z0-9\/\*\-\_\?\&\;\%\=\.]*)/i",
+
+        "<iframe style=\"border:0;width: 100%;max-width:500px;height: 276px;\" src=\"//www.youtube.com/embed/$2\" allowfullscreen></iframe>",
+
+        $string
+
+    );
+
+}
+
+
+
+function get_dataa($url) {
+
+	  $ch = curl_init();
+
+	  $timeout = 5;
+
+	  curl_setopt($ch, CURLOPT_URL, $url);
+
+	  curl_setopt($ch, CURLOPT_USERAGENT, "Mozilla/5.0 (Windows NT 6.1; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/79.0.3945.130 Safari/537.36");
+
+	  curl_setopt($ch, CURLOPT_RETURNTRANSFER, 1);
+
+	  curl_setopt($ch, CURLOPT_SSL_VERIFYHOST,false);
+
+	  curl_setopt($ch, CURLOPT_SSL_VERIFYPEER,false);
+
+	  curl_setopt($ch, CURLOPT_MAXREDIRS, 10);
+
+	  curl_setopt($ch, CURLOPT_FOLLOWLOCATION, 1);
+
+	  curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, $timeout);
+
+	  $data = curl_exec($ch);
+
+	  curl_close($ch);
+
+	  return $data;
+
+	}
+
+
+
+function a1($text){
+
+	$text = explode('|', $text);
+
+	foreach($text as $k => $v){
+
+		$text[$k] = str_replace('-', '', $v);
+
+	}
+
+	foreach($text as $k => $v){
+
+		if($v == ''){
+
+			unset($text[$k]);
+
+		}
+
+	} 
+
+	return $text;
+
+}
+
+
+
+function a2($arr){
+
+	if(!is_array($arr)){
+
+		return '';
+
+	}
+
+	//print_r($arr);exit;
+
+	foreach($arr as $k => $v){
+
+		$arr[$k] = '-'.$v.'-';
+
+	}
+
+	$text = implode('|', $arr);
+
+	return $text;
+
+}
+
+
+
+function date1($format, $time){
+
+	if($time == 0){
+
+		return '';
+
+	}
+
+	return date($format, $time);
+
+}
+
+
+
+function check_access($id){
+
+	if(count($_SESSION['a500']['allowed_pages']) == 0){
+
+		return true;
+
+	}
+
+	if(in_array($id, $_SESSION['a500']['sections'])){
+
+		return true;
+
+	}
+
+	return false;
+
+}
+
+
+
+function escape($arr){
+
+	if(is_array($arr)){
+
+		//$arr = escape($arr);
+
+		foreach($arr as $k => $v){
+
+			if(is_string($v)){
+
+				$arr[$k] = strip_tags(trim($v));
+
+			}
+
+			elseif(is_array($v)){
+
+				$arr[$k] = escape($v);
+
+			}
+
+		}
+
+	}
+
+	elseif(is_string($arr)){
+
+		$arr = strip_tags(trim($arr));
+
+	}
+
+	return $arr;
+
+}
+
+function thumb($file, $pref){
+
+	$f = explode('/', $file);
+
+	$end = end($f);
+
+	return str_replace($end, $pref.'_'.$end, $file);
+
+}
+
+function u2(){
+
+	if(strripos($_SERVER['REQUEST_URI'], '?')){
+
+		return '&';
+
+	}
+
+	else{
+
+		return '?';
+
+	}
+
+}
+
+
+
+function to_arr($result){
+
+		$result = (array) json_decode($result);
+
+		$arr = array();
+
+		foreach($result as $k => $v){
+
+			$arr[$k] = (array) $v;
+
+		}
+
+		foreach($arr as $k => $v){
+
+			foreach($arr[$k] as $k1 => $v1){
+
+				if(is_object($arr[$k][$k1])){
+
+					$arr[$k][$k1] = (array) $v1;
+
+					foreach($arr[$k][$k1] as $k2 => $v2){
+
+						if(is_object($v2)){
+
+							$arr[$k][$k1][$k2] = (array) $v2;
+
+						}
+
+					}
+
+				}
+
+			}
+
+		}
+
+		return $arr;
+
+	}
+
+
+
+function cut_text($text, $symb){
+
+	if(mb_strlen($text, 'utf-8') > $symb){
+
+		$text = mb_substr($text, 0, $symb, 'utf-8').'...';
+
+	}
+
+	return $text;
+
+}
+
+
+
+function i15($text){
+
+	$text1 = '';
+
+	if($GLOBALS['page']['rows']['images'] != ''){
+
+		eval('$images='.$GLOBALS['page']['rows']['images'].';');
+
+		foreach($images as $k => $v){
+
+			$text1 .= '<a style="margin-right: 70px;" href="'.$v['img'].'" data-lightbox="nimg1"><img src="'.thumb($v['img'], 'th').'"></a>';
+
+		}
+
+	}
+
+	eval('$lic = '.file_get_contents(DATA.'lic.txt').';');
+
+	$text = str_replace('{img}', $text1, $text);
+
+	$text2 = '<div class="license">';
+
+	foreach($lic as $k => $v){
+
+		$text2 .= '<a href="'.$v['img'].'" data-lightbox="l1"><img style="margin-right:50px" src="'.thumb($v['img'], 'th').'" alt="" class="lic__img clearfix"></a>';
+
+	}
+
+	$text2 .= '</div>';
+
+	$text = str_replace('{lic}', $text2, $text);
+
+	return $text;
+
+}
+
+
+
+function date_formatted($time, $type){
+
+	if($time == 0 || $time == ''){
+
+		return;
+
+	}
+
+	switch($type){
+
+		case 1:
+
+			$day = date('d', $time);
+
+			$mont = date('m', $time);
+
+			$year = date('Y', $time);
+
+			$ti=date('H:i', $time);
+
+			return $day.'.'.$mont.'.'.$year.' &nbsp;&nbsp;&nbsp; '.$ti;
+
+		case 2:
+
+			$day = date('d', $time);
+
+			$mont = date('m', $time);
+
+			$year = date('Y', $time);
+
+			$ti=date('H:i:s', $time);
+
+			return $day.'/'.$mont.'/'.$year;
+
+        case 3:
+
+			$day = date('d', $time);
+
+			$mont = date('m', $time);
+
+			$year = date('Y', $time);
+
+			$ti=date('H:i:s', $time);
+
+			return $day.'.'.$mont.'.'.$year;
+
+		case 4:
+
+			$day = date('d', $time);
+
+			$mont = date('m', $time);
+
+			$year = date('Y', $time);
+
+			$ti=date('H:i:s', $time);
+
+			return $year.'-'.$mont.'-'.$day;
+
+		case 5:
+
+			$day = date('d', $time);
+
+			$mont = date('m', $time);
+
+			$year = date('Y', $time);
+
+			$ti=date('H:i', $time);
+
+			return $day.'.'.$mont.'.'.$year.' '.$ti;
+
+		case 6:
+
+			$day = date('d', $time);
+
+			$mont = date('m', $time);
+
+			$year = date('Y', $time);
+
+			$ti=date('H:i', $time);
+
+			return $day.'.'.$mont.'.'.$year;
+
+		case 7:
+
+			$day = date('d', $time);
+
+			$mont = date('m', $time);
+
+			$year = date('Y', $time);
+
+			$ti=date('H:i', $time);
+
+			return $ti;
+
+		case 8:
+
+			$pf = '';
+
+			if($GLOBALS['lang']){
+
+				$pf = '_'.$GLOBALS['lang'];
+
+			}
+
+			return date('d', $time).' '.$GLOBALS['vars']['month_name1'.$pf][date('m', $time)].', '.$GLOBALS['vars']['week'.$pf][date('N', $time)];
+
+		case 9:
+
+			
+
+			return date('d', $time).' '.$GLOBALS['vars']['month_name1_en'][date('m', $time)].', '.$GLOBALS['vars']['week_en'][date('N', $time)];
+
+	}
+
+		
+
+}
+
+//преобразование массива
+
+function arr($arr){
+
+	$arr1 = array();
+
+	foreach($arr as $k => $v){
+
+		$arr1[$v['id']] = $v;
+
+	}
+
+	return $arr1;
+
+}
+
+//преобразование массива
+
+function arr1($arr, $field = 'name'){
+
+	$arr1 = array(0 => 'Выбрать');
+
+	foreach($arr as $k => $v){
+
+		$arr1[$v['id']] = $v[$field];
+
+	}
+
+	return $arr1;
+
+}
+
+//преобразование массива
+
+function arr3($arr, $s = '-'){
+
+	$arr1 = explode('|', $arr);
+
+	foreach($arr1 as $k => $v){
+
+		$arr1[$k] = str_replace('-', '', $v);
+
+	}
+
+	return $arr1;
+
+}
+
+//преобразование массива
+
+function arr_format($arr, $params){
+
+	$arr1 = array();
+
+	if(isset($params['first'])){
+
+		$arr1[0] = $params['first'];
+
+	}
+
+	$arr2 = array();
+
+	if($params['tree'] == true){
+
+		
+
+	}
+
+	if(isset($params['value'])){
+
+		foreach($arr as $k => $v){
+
+			$arr1[$v[$params['key']]] = $v[$params['value']];
+
+		}
+
+	}
+
+	else{
+
+		foreach($arr as $k => $v){
+
+			$arr1[$v[$params['key']]] = $v;
+
+		}
+
+	}
+
+	return $arr1;
+
+}
+
+function save_arr($file, $arr){
+
+	ob_start(null, 0,  PHP_OUTPUT_HANDLER_CLEANABLE ^ PHP_OUTPUT_HANDLER_REMOVABLE);
+
+	var_export($arr);
+
+	file_put_contents($file, ob_get_contents());
+
+	ob_end_clean();
+
+}
+
+function text_to_arr($text){
+
+	eval('$arr = '.$text.';');
+
+	return $arr;
+
+}
+
+function arr_to_text($arr){
+
+	return var_export($arr, true);
+
+	/*
+
+	ob_start(null, 0,  PHP_OUTPUT_HANDLER_CLEANABLE ^ PHP_OUTPUT_HANDLER_REMOVABLE);
+
+	var_export($arr);
+
+	$text = ob_get_contents();
+
+	ob_end_clean();
+
+	return $text;*/
+
+}
+
+function get_data($name){
+
+	eval('$arr = '.file_get_contents(DATA.$name).';');
+
+	return $arr;
+
+}
+
+function sum_format($text){
+
+	return str_replace('.', ',', round(floatval($text), 2));
+
+}
+
+function get_img($name, $field, $value, $edit = false){
+
+	?>
+
+		<div style="width: 181px;
+
+    float: left;
+
+    padding: 3px;
+
+    text-align: center;">
+
+		<?echo $name?>:<br>
+
+		<div id="<?echo $field?>d">
+
+		
+
+		</div>
+
+		<input type="hidden" id="<?echo $field?>field" name="<?echo $field?>" value="<?echo $value?>"/>
+
+		<button onclick="DjenxExplorer.open({returnTo: '<?echo $field?>f'});return false;" style="float:left;margin-left: 26px;" class="btn btn-xs btn-primary">Выбрать</button>
+
+		<button  id="<?echo $field?>del" style="float:left" class="btn btn-xs btn-danger">Удалить</button>
+
+		<?
+
+		if($edit == true){
+
+			echo '<a href="/assets/phpimageeditor/index.php?imagesrc='.urlencode($_SERVER['DOCUMENT_ROOT'].$value).'" target="_blank">Редактировать</a>';
+
+		}
+
+		?>
+
+		</div>
+
+		<script type="text/javascript">
+
+$(document).ready(function(){
+
+    if($.trim($('#<?echo $field?>field').val()) != ''){
+
+          $('#<?echo $field?>d').empty().append('<img style="max-width:152px" src="'+$.trim($('#<?echo $field?>field').val())+'" alt=""/>');
+
+     }
+
+	 $('#<?echo $field?>del').click(function(){
+
+		$('#<?echo $field?>d').html('');
+
+		$('#<?echo $field?>field').val('');
+
+		return false;
+
+	});
+
+});
+
+
+
+function <?echo $field?>f(path) {
+
+	$('#<?echo $field?>field').val(path);
+
+	$('<img>').attr('src',$.trim($('#<?echo $field?>field').val()));
+
+	setTimeout(function(){
+
+		$('#<?echo $field?>d').empty().append('<img style="max-width:152px" src="'+$.trim($('#<?echo $field?>field').val())+'" alt=""/>');
+
+	}, 2000);
+
+	
+
+}
+
+</script>
+
+	<?
+
+}
+
+function rus2translit($st) { 
+
+$st = mb_strtolower($st, "utf-8"); 
+
+$st = str_replace(array( 
+
+'?','!','.',',',':',';','*','(',')','{','}','[',']','%','#','№','@','$','^','-','+','/','\\','=','|','"','\'', 
+
+'а','б','в','г','д','е','ё','з','и','й','к', 
+
+'л','м','н','о','п','р','с','т','у','ф','х', 
+
+'ъ','ы','э',' ','ж','ц','ч','ш','щ','ь','ю','я' 
+
+), array( 
+
+'_','_','_','_','_','_','_','_','_','_','_','_','_','_','_','_','_','_','_','_','_','_','_','_','_','_','_', 
+
+'a','b','v','g','d','e','e','z','i','y','k', 
+
+'l','m','n','o','p','r','s','t','u','f','h', 
+
+'j','i','e','_','zh','ts','ch','sh','shch', 
+
+'','yu','ya' 
+
+), $st); 
+
+$st = preg_replace("/[^a-z0-9_]/", "", $st); 
+
+$st = trim($st, '_'); 
+
+
+
+$prev_st = ''; 
+
+do 
+
+{ 
+
+$prev_st = $st; 
+
+$st = preg_replace("/_[a-z0-9]_/", "_", $st); 
+
+} 
+
+while($st != $prev_st); 
+
+
+
+$st = preg_replace("/_{2,}/", "_", $st); 
+
+return $st; 
+
+}
+
+
+
+function transliterateen($input){ $gost = array( "a"=>"а","b"=>"б","v"=>"в","g"=>"г","d"=>"д","e"=>"е","yo"=>"ё", "j"=>"ж","z"=>"з","i"=>"и","i"=>"й","k"=>"к", "l"=>"л","m"=>"м","n"=>"н","o"=>"о","p"=>"п","r"=>"р","s"=>"с","t"=>"т", "y"=>"у","f"=>"ф","h"=>"х","c"=>"ц", "ch"=>"ч","sh"=>"ш","sh"=>"щ","i"=>"ы","e"=>"е","u"=>"у","ya"=>"я","A"=>"А","B"=>"Б", "V"=>"В","G"=>"Г","D"=>"Д", "E"=>"Е","Yo"=>"Ё","J"=>"Ж","Z"=>"З","I"=>"И","I"=>"Й","K"=>"К","L"=>"Л","M"=>"М", "N"=>"Н","O"=>"О","P"=>"П", "R"=>"Р","S"=>"С","T"=>"Т","Y"=>"Ю","F"=>"Ф","H"=>"Х","C"=>"Ц","Ch"=>"Ч","Sh"=>"Ш", "Sh"=>"Щ","I"=>"Ы","E"=>"Е", "U"=>"У","Ya"=>"Я","'"=>"ь","'"=>"Ь","''"=>"ъ","''"=>"Ъ","j"=>"ї","i"=>"и","g"=>"ґ", "ye"=>"є","J"=>"Ї","I"=>"І", "G"=>"Ґ","YE"=>"Є" ); return strtr($input, $gost); }
+
+
+
+function code($num, $page = false){
+
+	$data = $GLOBALS['page']['data'];
+
+	if($page != false){;
+
+		$data = file_get_contents(PAGES.$page.'.php');
+
+	}
+
+	preg_match('#<code-'.$num.'>(.+)</code-'.$num.'>#Uusi', $data, $pr);
+
+	$search=array("/*rn*/","<!--?","<!--?php","?-->"); $replace=array("\n","<?","<?php ","?>");
+
+	eval ("?>".str_replace($search, $replace, trim($pr[1])));
+
+}
+
+
+
+function get_code($num, $page = false){
+
+	$data = $GLOBALS['page']['data'];
+
+	if($page != false){;
+
+		$data = file_get_contents(PAGES.$page.'.php');
+
+	}
+
+	preg_match('#<code-'.$num.'>(.+)</code-'.$num.'>#Uusi', $data, $pr);
+
+	$search=array("/*rn*/","<!--?","<!--?php","?-->"); $replace=array("\n","<?","<?php ","?>");
+
+	return str_replace($search, $replace, trim($pr[1]));
+
+}
+
+
+
+function uri($id){
+
+	foreach($GLOBALS['p400'] as $k => $v){
+
+		if($id == $v['id']){
+
+			//return '/'.$v['alias'].'?p56';
+
+			return '/'.$v['alias'];
+
+		}
+
+	}
+
+	
+
+}
+
+
+
+//рекурсивный поиск файла по маске
+
+function glob_recursive($dir, $mask){
+
+	$d = array();
+
+	
+
+        foreach(glob($dir.'/*') as $filename){
+
+                if(strtolower(substr($filename, strlen($filename)-strlen($mask), strlen($mask)))==strtolower($mask)){
+
+					 $d[] = $filename;
+
+				} 
+
+                if(is_dir($filename)){
+
+					$d1 = array();
+
+					$d1 =  glob_recursive($filename, $mask);
+
+					$d = array_merge($d, $d1);
+
+				} 
+
+        }
+
+	return $d;
+
+}
+
+//удаление папки с содержимым
+
+function removeDirectory($dir) {
+
+    if ($objs = glob($dir."/*")) {
+
+       foreach($objs as $obj) {
+
+         is_dir($obj) ? removeDirectory($obj) : unlink($obj);
+
+       }
+
+    }
+
+    rmdir($dir);
+
+  }
+
+//select
+
+function select($params){
+
+	$chosen = '';
+
+	if($params['chosen'] == true){
+
+		$chosen = 'data-rel="chosen"';
+
+	}
+
+	$multiple = '';
+
+	$n = '';
+
+	$cl = '';
+
+	if($params['multiple'] == true){
+
+		$multiple = 'multiple="true"';
+
+		$n = '[]';
+
+	}
+
+	if($params['select2'] == true){
+
+		$chosen = 'data-rel="select2"';
+
+	}
+
+	
+
+	if($params['styler'] == true){
+
+		$cl = 'styler';
+
+	}
+
+	$required = '';
+
+	if($params['required'] == true){
+
+		$required = 'required';
+
+	}
+
+	$id = '';
+
+	if(isset($params['id'])){
+
+		$id = 'id="'.$params['id'].'"';
+
+	}
+
+	
+
+	$text = '';
+
+	
+
+	$text .= '<select '.$chosen.' '.$multiple.' '.$id.' class="'.$required.' '.$cl.' '.$params['class'].'" data-el="th.next()" style="'.$params['style'].'" name="'.$params['name'].$n.'">';
+
+	if(isset($params['first'])){
+
+		$first_val = '--';
+
+		if(isset($params['first_val'])){
+
+			$first_val = $params['first_val'];
+
+		}
+
+		$text .= '<option value="'.$first_val.'">'.$params['first'].'</option>';
+
+	}
+
+	if(is_array($params['value'])){
+
+		foreach($params['arr'] as $k => $v){
+
+			$selected = '';
+
+			foreach($params['value'] as $k1 => $v1){
+
+				if($k == $v1){
+
+					$selected = 'selected="selected"';
+
+				}
+
+			}
+
+			$dn = '';
+
+			if($params['data-name']){
+
+				$dn = 'data-name="'.$v.'"';
+
+			}
+
+			$text .= '<option '.$selected.' value="'.$k.'" '.$dn.'>'.$v.'</option>';
+
+		}
+
+	}
+
+	else{
+
+		foreach($params['arr'] as $k => $v){
+
+			$selected = '';
+
+			if($k == $params['value']){
+
+				$selected = 'selected="selected"';
+
+			}
+
+			$dn = '';
+
+			if($params['data-name']){
+
+				$dn = 'data-name="'.$v.'"';
+
+			}
+
+			$text .= '<option '.$selected.' value="'.$k.'" '.$dn.'>'.$v.'</option>';
+
+		}
+
+	}
+
+	$text .= '</select>';
+
+	
+
+	if($params['return']){
+
+		return $text;
+
+	}
+
+	echo $text;
+
+}
+
+
+
+function ajax_select($params){
+
+	$chosen = '';
+
+	if($params['chosen'] == true){
+
+		$chosen = 'data-rel="chosen"';
+
+	}
+
+	$multiple = '';
+
+	$n = '';
+
+	if($params['multiple'] == true){
+
+		$multiple = 'multiple="true"';
+
+		$n = '[]';
+
+	}
+
+	if($params['select2'] == true){
+
+		$chosen = 'data-rel="select2"';
+
+	}
+
+	$required = '';
+
+	if($params['required'] == true){
+
+		$required = 'required';
+
+	}
+
+	$id = '';
+
+	if(isset($params['id'])){
+
+		$id = 'id="'.$params['id'].'"';
+
+	}
+
+	echo '<select class="ajax_select1 '.$required.'" '.$id.' data-url="'.$params['server'].'" '.$multiple.' data-additional="'.$params['additional'].'" style="'.$params['style'].'" name="'.$params['name'].$n.'">';
+
+	if(count($params['value']) > 0){
+
+		foreach($params['value'] as $k => $v){
+
+			echo '<option selected="selected" value="'.$k.'">'.$v.'</option>';
+
+		}
+
+	}
+
+	else{
+
+		if(isset($params['first'])){
+
+			echo '<option value="--">'.$params['first'].'</option>'; 
+
+		}
+
+	}
+
+		
+
+	echo '</select>';
+
+}
+
+function time_field($params){
+
+	if(isset($params['h'])){
+
+		$h = $params['h'];
+
+		$m = $params['m'];
+
+	}
+
+	?>
+
+	<select name="<?echo $params['name']?>-h"  style="height: 20px;<?echo $params['style']?>">
+
+	<?
+
+						for($i = 0; $i <= 23; $i ++){
+
+							$v = $i;
+
+							if($i >= 0 && $i <= 9){
+
+								$v = '0'.$i;
+
+							}
+
+							$selected = '';
+
+							if($h == $v){
+
+								$selected = 'selected="selected"';
+
+							}
+
+							echo '<option '.$selected.' value="'.$v.'">'.$v.'</option>';
+
+						}?>
+
+	</select>
+
+	<select name="<?echo $params['name']?>-m" style="height: 20px;<?echo $params['style']?>">
+
+						<option <?echo $m == '00' ? 'selected="selected"' : ''?> value="00">00</option>
+
+						<option <?echo $m == '05' ? 'selected="selected"' : ''?> value="05">05</option>
+
+						<option <?echo $m == '10' ? 'selected="selected"' : ''?> value="10">10</option>
+
+						<option <?echo $m == '15' ? 'selected="selected"' : ''?> value="15">15</option>
+
+						<option <?echo $m == '20' ? 'selected="selected"' : ''?> value="20">20</option>
+
+						<option <?echo $m == '25' ? 'selected="selected"' : ''?> value="25">25</option>
+
+						<option <?echo $m == '30' ? 'selected="selected"' : ''?> value="30">30</option>
+
+						<option <?echo $m == '35' ? 'selected="selected"' : ''?> value="35">35</option>
+
+						<option <?echo $m == '40' ? 'selected="selected"' : ''?> value="40">40</option>
+
+						<option <?echo $m == '45' ? 'selected="selected"' : ''?> value="45">45</option>
+
+						<option <?echo $m == '50' ? 'selected="selected"' : ''?> value="50">50</option>
+
+						<option <?echo $m == '55' ? 'selected="selected"' : ''?> value="55">55</option>
+
+						</select>
+
+	<?
+
+}
+
+
+
+function date_time_field($date, $name, $required = false){?>
+
+	<input type="text" class="form-control datepicker1 <?echo $required ? 'required' : ''?> reg" name="<?echo $name?>" data-reg="^(0[1-9]|[12][0-9]|3[01])[- /.](0[1-9]|1[012])[- /.](19|20)\d\d$" value="<?echo date_formatted($date, 6)?>">
+
+					<span class="input-group-addon"><select name="<?echo $name?>-h"  style="height: 20px;">
+
+						<?
+
+						for($i = 0; $i <= 23; $i ++){
+
+							$v = $i;
+
+							if($i >= 0 && $i <= 9){
+
+								$v = '0'.$i;
+
+							}
+
+							$selected = '';
+
+							if(date('H', $date) == $v && $date != 0){
+
+								$selected = 'selected="selected"';
+
+							}
+
+							echo '<option '.$selected.' value="'.$v.'">'.$v.'</option>';
+
+						}?>
+
+						
+
+						</select> ч.
+
+						
+
+						<select name="<?echo $name?>-m" style="height: 20px;">
+
+						<option <?echo date('i', $date) == '00' && $date != 0 ? 'selected="selected"' : ''?> value="00">00</option>
+
+						<option <?echo date('i', $date) == '05' && $date != 0 ? 'selected="selected"' : ''?> value="05">05</option>
+
+						<option <?echo date('i', $date) == '10' && $date != 0  ? 'selected="selected"' : ''?> value="10">10</option>
+
+						<option <?echo date('i', $date) == '15' && $date != 0  ? 'selected="selected"' : ''?> value="15">15</option>
+
+						<option <?echo date('i', $date) == '20' && $date != 0  ? 'selected="selected"' : ''?> value="20">20</option>
+
+						<option <?echo date('i', $date) == '25' && $date != 0  ? 'selected="selected"' : ''?> value="25">25</option>
+
+						<option <?echo date('i', $date) == '30' && $date != 0  ? 'selected="selected"' : ''?> value="30">30</option>
+
+						<option <?echo date('i', $date) == '35' && $date != 0  ? 'selected="selected"' : ''?> value="35">35</option>
+
+						<option <?echo date('i', $date) == '40' && $date != 0  ? 'selected="selected"' : ''?> value="40">40</option>
+
+						<option <?echo date('i', $date) == '45' && $date != 0  ? 'selected="selected"' : ''?> value="45">45</option>
+
+						<option <?echo date('i', $date) == '50' && $date != 0  ? 'selected="selected"' : ''?> value="50">50</option>
+
+						<option <?echo date('i', $date) == '55' && $date != 0  ? 'selected="selected"' : ''?> value="55">55</option>
+
+						</select> м.
+
+					</span>
+
+<?}
+
+
+
+function num_field($value, $name, $required = false){
+
+	if($value == ''){
+
+		$value = 0;
+
+	}
+
+	?>
+
+	  
+
+					<span class="minus input-group-addon"><i class="fa fa-minus"></i></span>
+
+					<input type="text" class="form-control <?if($required){echo 'required';}?> reg num-field" data-reg="^[0-9]+$" name="<?echo $name?>" value="<?echo $value?>">
+
+					<span class="plus input-group-addon"><i class="fa fa-plus"></i></span>
+
+				
+
+<?}
+
+
+
+//checkbox
+
+function checkbox($params){
+
+	$ch = '';
+
+	if($params['value'] == 1){
+
+		$ch = 'checked="checked"';
+
+	}
+
+	$text = '<input style="'.$params['style'].'" id="'.$params['id'].'" type="checkbox" value="1" '.$ch.' name="'.$params['name'].'"/>';
+
+	if($params['return']){
+
+		return $text;
+
+	}
+
+	else{
+
+		echo $text;
+
+	}
+
+}
+
+//radio
+
+function radio($params){
+
+	$ch = '';
+
+	if($params['value'] == $params['value1']){
+
+		$ch = 'checked="checked"';
+
+	}
+
+	echo '<input style="'.$params['style'].'" class="'.$params['class'].'" id="'.$params['id'].'" type="radio" value="'.$params['value1'].'" '.$ch.' name="'.$params['name'].'"/>';
+
+}
+
+function numberFormat($digit, $width) {
+
+    while(strlen($digit) < $width)
+
+      $digit = '0' . $digit;
+
+      return $digit;
+
+}
+
+function resize1($file, $w, $h){
+
+    require_once('inc/AcImage.php');
+
+	$img = AcImage::createImage($file);
+
+	$width = $img->getWidth();
+
+	$height = $img->getHeight();
+
+	if($width >= $w || $height >= $h){
+
+		if($width == $w && $height == $h){
+
+			return;
+
+		}
+
+		$img->cropCenter($w.'pr', $h.'pr');
+
+		$img->resizeByWidth($w);
+
+		if(file_exists($file)){
+
+			unlink($file);
+
+		}
+
+		$img->save($file);
+
+	}
+
+}
+
+function resize($file, $params = array()){
+
+		
+
+       preg_match('#/.[^/]+$#i', $file, $filename);
+
+       $filename = ltrim($filename[0], '/');
+
+       $patch = str_replace($filename, '', $file);
+
+	   if(isset($params['original'])){
+
+			resize1($file, $params['original']['width'], $params['original']['height']);
+
+		}
+
+		if(isset($params['original_max_side'])){
+
+			require_once('inc/AcImage.php');
+
+			$img = AcImage::createImage($file);
+
+			$width = $img->getWidth();
+
+			$height = $img->getHeight();
+
+			if($width > $params['original_max_side'] && $width > $height){
+
+				$img->resizeByWidth($params['original_max_side']);
+
+				if(file_exists($file)){
+
+					unlink($file);
+
+				}
+
+				$img->save($file);
+
+			}
+
+			if($height > $params['original_max_side'] && $height > $width){
+
+				$img->resizeByHeight($params['original_max_side']);
+
+				if(file_exists($file)){
+
+					unlink($file);
+
+				}
+
+				$img->save($file);
+
+			}
+
+		}
+
+	   if(isset($params['thumbs'])){
+
+			foreach($params['thumbs'] as $k => $v){
+
+				//if(!file_exists( $patch . $v['name'] .'_'. $filename)){
+
+					copy($file, $patch . $v['name'] .'_'. $filename);
+
+					resize1( $patch . $v['name'] .'_'. $filename, $v['width'], $v['height']);
+
+				//}
+
+		    }
+
+	    }
+
+}
+
+function rotate_img($src, $dest, $degrees){
+
+    if (!file_exists($src)) return false;
+
+    $size_img = getimagesize($src);
+
+    $format = strtolower(substr($size_img['mime'], strpos($size_img['mime'], '/')+1));
+
+    $icfunc = "imagecreatefrom" . $format;
+
+    if (!function_exists($icfunc)) return false;
+
+    $image = $icfunc($src);
+
+    $rotate = imagerotate($image, $degrees, 0);
+
+    imagejpeg($rotate, $dest, 95);
+
+}
+
+function birth_date($arr){
+
+if($arr['date'] != 0 && $arr['date'] != ''){
+
+	$day = date('d', $arr['date']);
+
+	$mont = date('m', $arr['date']);
+
+	$year = date('Y', $arr['date']);
+
+}
+
+echo '<select style="width: 60px;" name="birth-day"><option value="0">День</option>';
+
+foreach($GLOBALS['vars']['month_day'] as $k => $v){
+
+	$selected = '';
+
+	if($day == $k){
+
+		$selected = 'selected="selected"';
+
+	}
+
+	echo '<option '.$selected.' value="'.$k.'">'.$v.'</option>';
+
+}
+
+echo '</select> / 
+
+<select style="width: 100px;" name="birth-month"><option value="0">Месяц</option>';
+
+foreach($GLOBALS['vars']['month_name'] as $k => $v){
+
+	$selected = '';
+
+	if($mont == $k){
+
+		$selected = 'selected="selected"';
+
+	}
+
+	echo '<option '.$selected.' value="'.$k.'">'.$v.'</option>';
+
+}
+
+echo '</select> / <select style="width: 100px;" name="birth-year"><option value="0">Год</option>';
+
+$t = time();
+
+$year1 = date('Y', $t);
+
+for($i = $year1; $i >= 1950; $i --){
+
+	$selected = '';
+
+	if($year == $i){
+
+		$selected = 'selected="selected"';
+
+	}
+
+	echo '<option '.$selected.' value="'.$i.'">'.$i.'</option>';
+
+}
+
+echo '</select>';
+
+}
+
+
+
+function add_mail($params){
+
+	$obj = R::dispense('emails');
+
+	$obj['email'] = addslashes($params['email']);
+
+	$obj['text'] = addslashes($params['text']);
+
+	if(isset($params['user'])){
+
+		$obj['user'] = $params['user'];
+
+	}
+
+	R::store($obj);
+
+	//R::exec('INSERT INTO `emails` (`email`, `user`, `text`) VALUES (:email, :user, :text)', array(':email' => addslashes($params['email']), ':user' => $params['user'], ':text' => addslashes($params['text'])));
+
+}
+
+
+
+function send_email($params){
+
+	if(stripos($_SERVER['SERVER_NAME'], 'rtrq.com') !== false || stripos($_SERVER['SERVER_NAME'], 'everlost') !== false){ 
+
+		if($params['tpl']){
+
+			$tpl = file_get_contents(DATA.'tpl/mail.html');
+
+			$tpl = str_replace('{header}', $params['subject'], $tpl);
+
+			$tpl = str_replace('{title}', $params['subject'], $tpl);
+
+			$tpl = str_replace('{text}', $params['text'], $tpl);
+
+			$tpl = str_replace('{link}', $params['link'], $tpl);
+
+			$tpl = str_replace('{button}', $params['button'], $tpl);
+
+			$params['text'] = $tpl;
+
+			//echo $params['text'];exit;
+
+		}
+
+		
+
+		$site = 'qrtrq.com';
+
+		if(isset($params['site'])){
+
+			$site = $params['site'];
+
+		}
+
+		/*
+
+		$params = array(
+
+			'to' => $params['to'],
+
+			'subject' => $params['subject'],
+
+			'from' => 'qrtrq@qrtrq.com',
+
+			'site' => $site,
+
+			'body' => $params['text']
+
+			//'body' => file_get_contents('mail.html')
+
+		);
+
+		smtp_mail($params);*/
+
+		require_once("inc/sendgrid/sendgrid-php.php");
+
+		$email = new \SendGrid\Mail\Mail(); 
+
+		$email->setFrom("qrtrq@qrtrq.com", $params['site']);
+
+		$email->setSubject($params['subject']);
+
+		$email->addTo($params['to'], $params['to_name']);
+
+		$email->addContent(
+
+			"text/html", $params['text']
+
+		);
+
+		//$sendgrid = new \SendGrid(getenv('xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'));
+
+		$sendgrid = new \SendGrid(SENDGRID_API_KEY);
+
+		
+
+		$response = $sendgrid->send($email);
+
+		return $response;
+
+	}
+
+	else{
+
+		include_once('inc/libmail.php');
+
+		
+
+		$m = new Mail('utf-8');  // можно сразу указать кодировку, можно ничего не указывать ($m= new Mail;)
+
+		//$m->From( $_SERVER['SERVER_NAME'] ); // от кого Можно использовать имя, отделяется точкой с запятой
+
+		$m->To($params['to']);   // кому, в этом поле так же разрешено указывать имя 
+
+		$m->Subject( $params['subject']);
+
+		$m->Body($params['text'], 'html');
+
+		$m->Send();
+
+	}
+
+}
+
+
+
+function smtp_mail($params){
+
+	require_once('inc/class.phpmailer.php');
+
+	//include("class.smtp.php"); // optional, gets called from within class.phpmailer.php if not already loaded
+
+
+
+	$mail             = new PHPMailer();
+
+
+
+	//$body = mb_convert_encoding($body, 'utf-8', mb_detect_encoding($body));
+
+	//$body             = preg_replace("[\]",'',$body);
+
+
+
+	$mail->IsSMTP(); // telling the class to use SMTP
+
+	
+
+	$mail->SMTPDebug  = 1;                     // enables SMTP debug information (for testing)
+
+											   // 1 = errors and messages
+
+											   // 2 = messages only
+
+	$mail->SMTPAuth   = true;                  // enable SMTP authentication
+
+	$mail->SMTPSecure = "ssl";                 // sets the prefix to the servier
+
+	//$mail->SMTPSecure = "tls";
+
+	$mail->Host       = SMTP_HOST;      // sets GMAIL as the SMTP server
+
+	$mail->Port       = 465;                   // set the SMTP port for the GMAIL server
+
+	$mail->Username   = SMTP_LOGIN;  // GMAIL username
+
+	$mail->Password   = SMTP_PASSWORD;            // GMAIL password
+
+	$mail->CharSet = 'UTF-8';
+
+	$mail->SetFrom($params['from'], $params['site']);
+
+
+
+	//$mail->AddReplyTo("name@yourdomain.com","First Last");
+
+
+
+	//$subject = mb_convert_encoding($subject, 'utf-8', mb_detect_encoding($subject));
+
+
+
+	$mail->Subject    = $params['subject'];
+
+
+
+	$mail->AltBody    = ""; // optional, comment out and test
+
+
+
+	$mail->MsgHTML($params['body']);
+
+
+
+	$mail->AddAddress($params['to'], "");
+
+	if(isset($params['attachment'])){
+
+		foreach($params['attachment'] as $k => $v){
+
+			$mail->AddAttachment($v[0], $v[1]);
+
+		}
+
+	}
+
+	//$mail->AddAttachment("images/phpmailer.gif");      // attachment
+
+	//$mail->AddAttachment("images/phpmailer_mini.gif"); // attachment
+
+
+
+	if(!$mail->Send()) {
+
+	  return true;
+
+	} else {
+
+	 return false;
+
+	}
+
+		
+
+}
+
+
+
+
+
+
+
+
+
+function downcounter($date){
+
+	    $check_time = $date - time();
+
+	    if($check_time <= 0){
+
+	        return false;
+
+	    }
+
+
+
+	    $days = floor($check_time/86400);
+
+	    $hours = floor(($check_time%86400)/3600);
+
+	    $minutes = floor(($check_time%3600)/60);
+
+	   // $seconds = $check_time%60; 
+
+
+
+	    $str = '';
+
+	    if($days > 0) $str .= declension($days,array('день','дня','дней')).' ';
+
+	    if($hours > 0) $str .= declension($hours,array('час','часа','часов')).' ';
+
+	    if($minutes > 0) $str .= declension($minutes,array('минута','минуты','минут')).' ';
+
+	    //if($seconds > 0) $str .= declension($seconds,array('секунда','секунды','секунд'));
+
+
+
+	    return $str;
+
+	}
+
+
+
+
+
+	/**
+
+	 * Функция склонения слов
+
+	 *
+
+	 * @param mixed $digit
+
+	 * @param mixed $expr
+
+	 * @param bool $onlyword
+
+	 * @return
+
+	 */
+
+	function declension($digit,$expr,$onlyword=false){
+
+	    if(!is_array($expr)) $expr = array_filter(explode(' ', $expr));
+
+	    if(empty($expr[2])) $expr[2]=$expr[1];
+
+	    $i=preg_replace('/[^0-9]+/s','',$digit)%100;
+
+	    if($onlyword) $digit='';
+
+	    if($i>=5 && $i<=20) $res=$digit.' '.$expr[2];
+
+	    else
+
+	    {
+
+	        $i%=10;
+
+	        if($i==1) $res=$digit.' '.$expr[0];
+
+	        elseif($i>=2 && $i<=4) $res=$digit.' '.$expr[1];
+
+	        else $res=$digit.' '.$expr[2];
+
+	    }
+
+	    return trim($res);
+
+	}
+
+	
+
+	function file_icon($file){
+
+	preg_match('#\.{1}.+$#i', $file, $file_type);
+
+	$file_type = $file_type[0];
+
+	switch($file_type){
+
+		case '.jpg':
+
+		case '.jpeg':
+
+		case '.png':
+
+		case '.gif':
+
+		case '.tiff':
+
+		case '.bmp':
+
+			return '/assets/img/doc_icon/pic.png';
+
+			break;
+
+		case '.doc':
+
+		case '.docx':
+
+		case '.rtf':
+
+		case '.txt':
+
+			return '/assets/img/doc_icon/doc.png';
+
+			break;
+
+		case '.pdf':
+
+			return '/assets/img/doc_icon/pdf.png';
+
+			break;
+
+		case '.xls':
+
+		case '.xlsx':
+
+			return '/assets/img/doc_icon/xls.png';
+
+			break;
+
+		case '.zip':
+
+		case '.rar':
+
+		case '.7z':
+
+		case '.tar':
+
+		case '.gz':
+
+		case '.ace':
+
+		case '.arj':
+
+		case '.r00':
+
+		case '.r01':
+
+			return '/assets/img/doc_icon/zip.png';
+
+			break;
+
+		default:
+
+			return '/assets/img/doc_icon/file.png';
+
+	}
+
+}
+
+
+
+function showHumanDate( $date ) // $date --> время в формате Unix time
+
+{
+
+ $stf = 0;
+
+ $cur_time = time();
+
+ $diff = $cur_time - $date;
+
+  /*
+
+ $seconds = array( 'секунда', 'секунды', 'секунд' );
+
+ $minutes = array( 'минута', 'минуты', 'минут' );
+
+ $hours = array( 'час', 'часа', 'часов' );
+
+ $days = array( 'день', 'дня', 'дней' );
+
+ $weeks = array( 'неделя', 'недели', 'недель' );
+
+ $months = array( 'месяц', 'месяца', 'месяцев' );
+
+ $years = array( 'год', 'года', 'лет' );
+
+ $decades = array( 'десятилетие', 'десятилетия', 'десятилетий' );*/
+
+ 
+
+ $seconds = array( 'second', 'seconds', 'seconds' );
+
+ $minutes = array( 'minute', 'minutes', 'minutes' );
+
+ $hours = array( 'hour', 'hours', 'hours' );
+
+ $days = array( 'day', 'days', 'days' );
+
+ $weeks = array( 'week', 'weeks', 'weeks' );
+
+ $months = array( 'month', 'months', 'months' );
+
+ $years = array( 'year', 'years', 'years' );
+
+ $decades = array( 'decade', 'decades', 'decades' );
+
+  
+
+ $phrase = array( $seconds, $minutes, $hours, $days, $weeks, $months, $years, $decades );
+
+ $length = array( 1, 60, 3600, 86400, 604800, 2630880, 31570560, 315705600 );
+
+  
+
+ for ( $i = sizeof( $length ) - 1; ( $i >= 0 ) && ( ( $no = $diff / $length[ $i ] ) <= 1 ); $i -- ) {
+
+ ;
+
+ }
+
+ if ( $i < 0 ) {
+
+ $i = 0;
+
+ }
+
+ $_time = $cur_time - ( $diff % $length[ $i ] );
+
+ $no = floor( $no );
+
+ $value = sprintf( "%d %s ", $no, getPhrase( $no, $phrase[ $i ] ) );
+
+  
+
+ if ( ( $stf == 1 ) && ( $i >= 1 ) && ( ( $cur_time - $_time ) > 0 ) ) {
+
+ $value .= time_ago( $_time );
+
+ }
+
+  
+
+ /*return $value . ' назад';*/
+
+ return $value . ' ago';
+
+}
+
+  
+
+function getPhrase( $number, $titles ) {
+
+ $cases = array( 2, 0, 1, 1, 1, 2 );
+
+  
+
+ return $titles[ ( $number % 100 > 4 && $number % 100 < 20 ) ? 2 : $cases[ min( $number % 10, 5 ) ] ];
+
+}	
+
+
+
+?>
